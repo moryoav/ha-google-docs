@@ -1,4 +1,4 @@
-"""Fixtures for Google Docs, using the same HA release as the live instance."""
+"""Fixtures for the Google Docs integration."""
 
 from collections.abc import Generator
 from contextlib import ExitStack
@@ -15,9 +15,7 @@ from homeassistant.components.application_credentials import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
-
-DOCUMENT_ID = "test-document"
-TOKEN_URI = "https://oauth2.googleapis.com/token"
+from tests.components.google_docs.common import DOCUMENT_ID
 
 
 @pytest.fixture(autouse=True)
@@ -30,9 +28,7 @@ def mock_api() -> Generator[dict[str, MagicMock]]:
     """Mock remote operations without bypassing the HA integration."""
     with ExitStack() as stack:
         mocks = {
-            name: stack.enter_context(
-                patch(f"custom_components.google_docs.api.{name}")
-            )
+            name: stack.enter_context(patch(f"gdocs_client.{name}"))
             for name in ("create_document", "get_document", "append_text")
         }
         mocks["create_document"].return_value = {
@@ -42,11 +38,7 @@ def mock_api() -> Generator[dict[str, MagicMock]]:
         mocks["get_document"].return_value = {
             "documentId": DOCUMENT_ID,
             "title": "Home Assistant",
-            "body": {
-                "content": [
-                    {"paragraph": {"elements": [{"textRun": {"content": "Hello\n"}}]}}
-                ]
-            },
+            "text": "Hello",
         }
         yield mocks
 

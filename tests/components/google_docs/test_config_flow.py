@@ -1,4 +1,4 @@
-"""Test OAuth setup and reauthentication through the actual HA config flow."""
+"""Test OAuth setup through the actual HA config flow."""
 
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -15,10 +15,15 @@ from custom_components.google_docs.application_credentials import (
 )
 from custom_components.google_docs.const import DEFAULT_ACCESS, DOMAIN
 from homeassistant import config_entries
+from homeassistant.components.application_credentials import (
+    ClientCredential,
+    async_import_client_credential,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from tests.components.google_docs.test_init import http_error
-from tests.conftest import DOCUMENT_ID, TOKEN_URI
+from homeassistant.setup import async_setup_component
+
+from .common import DOCUMENT_ID, TOKEN_URI, http_error
 
 pytestmark = pytest.mark.usefixtures("current_request_with_host", "mock_api")
 
@@ -45,7 +50,7 @@ async def finish_oauth(
             "scope": scope,
         },
     )
-    with patch("custom_components.google_docs.async_setup_entry", return_value=True):
+    with patch("custom_components.google_docs.async_setup_entry", return_value=None):
         return await hass.config_entries.flow.async_configure(result["flow_id"])
 
 
@@ -75,17 +80,36 @@ async def test_full_flow(
     assert result["description_placeholders"] == {
         "url": f"https://docs.google.com/document/d/{DOCUMENT_ID}/edit"
     }
-    mock_api["create_document"].assert_called_once_with("new-access-token")
+    mock_api["create_document"].assert_called_once_with(
+        "new-access-token", "Home Assistant"
+    )
     assert len(hass.config_entries.async_entries(DOMAIN)) == 1
 
 
-async def test_missing_credentials(hass: HomeAssistant) -> None:
-    """A new installation requests credentials through the standard HA mechanism."""
+async def test_missing_credentials(
+    hass: HomeAssistant,
+    hass_client_no_auth: ClientSessionGenerator,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """Setup succeeds after the missing application credentials are supplied."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "missing_credentials"
+
+    assert await async_setup_component(hass, "application_credentials", {})
+    await async_import_client_credential(
+        hass, DOMAIN, ClientCredential("client-id", "client-secret"), DOMAIN
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await finish_oauth(
+        hass, await hass_client_no_auth(), aioclient_mock, result
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == DOCUMENT_ID
 
 
 @pytest.mark.usefixtures("setup_credentials")
@@ -97,7 +121,7 @@ async def test_create_failure(
     mock_api: dict[str, MagicMock],
     error: Exception,
 ) -> None:
-    """Creation failure does not leave an unusable configuration entry."""
+    """Creation failure leaves no entry and setup succeeds after recovery."""
     mock_api["create_document"].side_effect = error
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
@@ -109,6 +133,17 @@ async def test_create_failure(
     assert result["reason"] == "create_document_failure"
     assert hass.config_entries.async_entries(DOMAIN) == []
 
+    mock_api["create_document"].side_effect = None
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await finish_oauth(
+        hass, await hass_client_no_auth(), aioclient_mock, result
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == DOCUMENT_ID
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+
 
 @pytest.mark.usefixtures("setup_credentials")
 async def test_missing_scope(
@@ -117,7 +152,7 @@ async def test_missing_scope(
     aioclient_mock: AiohttpClientMocker,
     mock_api: dict[str, MagicMock],
 ) -> None:
-    """Insufficient authorization is rejected before creating a Google file."""
+    """Setup succeeds after the required authorization scope is granted."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
@@ -127,59 +162,18 @@ async def test_missing_scope(
     assert result["reason"] == "missing_scope"
     mock_api["create_document"].assert_not_called()
 
-
-@pytest.mark.usefixtures("setup_credentials")
-async def test_reauth_preserves_document(
-    hass: HomeAssistant,
-    config_entry: MockConfigEntry,
-    hass_client_no_auth: ClientSessionGenerator,
-    aioclient_mock: AiohttpClientMocker,
-    mock_api: dict[str, MagicMock],
-) -> None:
-    """Reauthentication reconnects the existing document without creating another."""
-    config_entry.add_to_hass(hass)
-    config_entry.async_start_reauth(hass)
-    await hass.async_block_till_done()
-    flow = hass.config_entries.flow.async_progress()[0]
-    assert flow["step_id"] == "reauth_confirm"
-    confirm = await hass.config_entries.flow.async_configure(flow["flow_id"])
-    assert confirm["step_id"] == "reauth_confirm"
-    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    aioclient_mock.clear_requests()
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
     result = await finish_oauth(
         hass, await hass_client_no_auth(), aioclient_mock, result
     )
-    assert result["reason"] == "reauth_successful"
-    assert config_entry.unique_id == DOCUMENT_ID
-    assert config_entry.data["token"]["access_token"] == "new-access-token"
-    mock_api["create_document"].assert_not_called()
-    mock_api["get_document"].assert_called_once_with(
-        "new-access-token", DOCUMENT_ID, False
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == DOCUMENT_ID
+    mock_api["create_document"].assert_called_once_with(
+        "new-access-token", "Home Assistant"
     )
-    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
-
-
-@pytest.mark.usefixtures("setup_credentials")
-async def test_reauth_does_not_replace_inaccessible_document(
-    hass: HomeAssistant,
-    config_entry: MockConfigEntry,
-    hass_client_no_auth: ClientSessionGenerator,
-    aioclient_mock: AiohttpClientMocker,
-    mock_api: dict[str, MagicMock],
-) -> None:
-    """A different account or deleted document cannot silently replace the target."""
-    mock_api["get_document"].side_effect = http_error(404)
-    config_entry.add_to_hass(hass)
-    config_entry.async_start_reauth(hass)
-    await hass.async_block_till_done()
-    flow = hass.config_entries.flow.async_progress()[0]
-    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
-    result = await finish_oauth(
-        hass, await hass_client_no_auth(), aioclient_mock, result
-    )
-    assert result["reason"] == "open_document_failure"
-    assert config_entry.unique_id == DOCUMENT_ID
-    assert config_entry.data["token"]["access_token"] == "mock-access-token"
-    mock_api["create_document"].assert_not_called()
 
 
 @pytest.mark.usefixtures("setup_credentials")

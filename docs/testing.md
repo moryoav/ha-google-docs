@@ -1,16 +1,26 @@
 # Testing notes
 
-The initial local validation was completed on October 22, 2026, against Home Assistant 2026.10.2, Python 3.14.5, and google-api-python-client 2.71.0.
-
 ## Automated checks
 
-- 52 tests passed with 100% statement and branch coverage of the integration.
-- Ruff checks and formatting passed.
-- Hassfest validated the integration metadata, action schemas, translations, dependencies, and icons.
+I validate the custom component against the pinned Home Assistant 2026.10.2 runtime and the published `gdocs-client==0.1.0`, using Python 3.14. Integration tests mirror the current Core PR, with custom-component imports and fixtures.
 
-Tests cover the complete OAuth setup flow, insufficient permissions, creation failures, reauthentication without replacing the document, multiple document entries, token refresh, permanent and transient errors, unloaded entries, Unicode text, and plain-text extraction. API transport tests use the real Google discovery client with mocked HTTP transport. Test sockets are disabled.
+The custom component has 48 passing tests with 100% statement and branch coverage. The suite covers OAuth setup and recovery, missing credentials and permissions, document-creation failures, duplicate entries, token refresh, permanent and transient errors, token-refresh timeouts, unloaded entries, and Unicode text. It also pauses refresh while unloading an entry, then verifies that both actions use the refreshed token successfully.
 
-## Live Google Docs test
+Reauthentication is deferred from the initial Core PR and the custom component. Authentication-failure tests verify that no unsupported reauthentication flow is started.
+
+The integration tests mock the published client's document operations, with sockets disabled. The [client's 12 separate tests](https://github.com/moryoav/gdocs-client/tree/main/tests) exercise Google's actual discovery client with mocked HTTP transport, exact append requests, and extraction from paragraphs, nested tables, and tables of contents.
+
+CI checks:
+
+- Integration tests with 100% statement and branch coverage.
+- Ruff checks and formatting.
+- Hassfest validation of the custom manifest, action schemas, translations, dependencies, and icons.
+
+Test dependencies are pinned in `pyproject.toml` and `uv.lock` to the same client versions as Core. The custom integration manifest uses minimum versions so it can follow Home Assistant's dependency updates.
+
+## Earlier live Google Docs test
+
+I completed the initial live test on October 22, 2026, using custom integration 0.1.1 on Home Assistant 2026.10.2. That earlier version had 52 automated tests, including protocol tests that now live in the client library.
 
 After enabling the Docs API and authorizing an account, the integration successfully created its document and loaded its configuration entry.
 
@@ -20,4 +30,4 @@ Account identifiers, OAuth credentials, document IDs, private document links, an
 
 ## Continued local testing
 
-Continue checking real automations, token refresh over time, reauthentication, temporary network failures, document renaming, and multiple entries before deciding whether to propose a Core contribution. Additional tabs, document formatting, and arbitrary existing documents are outside the current feature scope.
+I continue to use the custom integration for local testing while the Core contribution is under review. Useful checks include real automations, token refresh over time, temporary network failures, document renaming, and multiple entries. Additional tabs, document formatting, and arbitrary existing documents are outside the current feature scope.

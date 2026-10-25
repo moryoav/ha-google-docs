@@ -1047,6 +1047,18 @@ wheels = [
 ]
 
 [[package]]
+name = "gdocs-client"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "google-api-python-client" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2a/d9/5d0955dba277a3cdde85e8dc902f95e1472e1f6dd207be0048f5860252b9/gdocs_client-0.1.0.tar.gz", hash = "sha256:715804ce0ac73cec6057ac0c6251241f87bea83604fdefedaad7807676db04ec", size = 9394, upload-time = "2026-10-22T09:17:54.482Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f9/32/043770d2fbe36d204c490887d8cbd71f6d00fd54f5f6025b96cfee929197/gdocs_client-0.1.0-py3-none-any.whl", hash = "sha256:49b3d8adfc8db6f28d9617697fd1bc45b9b9a64d4d079b96f3505d3dad40e226", size = 7923, upload-time = "2026-10-22T09:17:53.051Z" },
+]
+
+[[package]]
 name = "google-api-core"
 version = "2.42.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1198,11 +1210,12 @@ wheels = [
 
 [[package]]
 name = "ha-google-docs"
-version = "0.1.0"
+version = "0.1.2"
 source = { virtual = "." }
 
 [package.dev-dependencies]
 test = [
+    { name = "gdocs-client" },
     { name = "google-api-python-client" },
     { name = "pytest-homeassistant-custom-component" },
     { name = "ruff" },
@@ -1212,6 +1225,7 @@ test = [
 
 [package.metadata.requires-dev]
 test = [
+    { name = "gdocs-client", specifier = "==0.1.0" },
     { name = "google-api-python-client", specifier = "==2.71.0" },
     { name = "pytest-homeassistant-custom-component", specifier = "==0.13.373" },
     { name = "ruff", specifier = "==0.17.1" },

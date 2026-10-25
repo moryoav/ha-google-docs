@@ -1,6 +1,8 @@
 """Test Google Docs actions through Home Assistant's service registry."""
 
-from unittest.mock import MagicMock
+import asyncio
+import time
+from unittest.mock import MagicMock, patch
 
 import probatio
 import pytest
@@ -10,8 +12,8 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 from custom_components.google_docs.const import DOMAIN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from tests.components.google_docs.test_init import http_error
-from tests.conftest import DOCUMENT_ID, TOKEN_URI
+
+from .common import DOCUMENT_ID, TOKEN_URI, http_error
 
 
 async def test_append_text(
@@ -31,10 +33,15 @@ async def test_append_text(
     )
 
 
+@pytest.mark.parametrize("text", ["Hello", "שלום 🌍\nLine two\n", ""])
 async def test_get_text(
-    hass: HomeAssistant, setup_integration: MockConfigEntry
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    mock_api: dict[str, MagicMock],
+    text: str,
 ) -> None:
     """A read returns data directly to the calling script or automation."""
+    mock_api["get_document"].return_value["text"] = text
     result = await hass.services.async_call(
         DOMAIN,
         "get_text",
@@ -45,7 +52,7 @@ async def test_get_text(
     assert result == {
         "document_id": DOCUMENT_ID,
         "title": "Home Assistant",
-        "text": "Hello",
+        "text": text,
     }
 
 
@@ -63,7 +70,7 @@ async def test_action_http_error(
     return_response: bool,
     status: int,
 ) -> None:
-    """Auth failures reauthenticate and access/server failures surface clearly."""
+    """Auth, access, and server failures surface without starting reauthentication."""
     mock_api["append_text"].side_effect = http_error(status)
     mock_api["get_document"].side_effect = http_error(status)
     data = {"config_entry": setup_integration.entry_id, **fields}
@@ -76,7 +83,7 @@ async def test_action_http_error(
             return_response=return_response,
         )
     await hass.async_block_till_done()
-    assert len(hass.config_entries.flow.async_progress()) == (1 if status == 401 else 0)
+    assert hass.config_entries.flow.async_progress() == []
 
 
 async def test_append_rejects_empty_text(
@@ -125,27 +132,124 @@ async def test_unloaded_entry(
         )
 
 
-@pytest.mark.parametrize("status", [400, 503])
+@pytest.mark.parametrize(
+    ("action", "fields", "return_response", "api_method", "api_arguments"),
+    [
+        pytest.param(
+            "append_text",
+            {"text": "Entry"},
+            False,
+            "append_text",
+            (DOCUMENT_ID, "Entry"),
+            id="append",
+        ),
+        pytest.param("get_text", {}, True, "get_document", (DOCUMENT_ID,), id="read"),
+    ],
+)
+async def test_action_refresh_survives_unload(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    mock_api: dict[str, MagicMock],
+    action: str,
+    fields: dict[str, str],
+    return_response: bool,
+    api_method: str,
+    api_arguments: tuple[str, ...],
+) -> None:
+    """An in-flight action retains its session when the entry is unloaded."""
+    token = {**setup_integration.data["token"], "expires_at": 0}
+    hass.config_entries.async_update_entry(
+        setup_integration, data={**setup_integration.data, "token": token}
+    )
+    refresh_started = asyncio.Event()
+    finish_refresh = asyncio.Event()
+
+    async def async_refresh_token(
+        token: dict[str, str | float],
+    ) -> dict[str, str | float]:
+        refresh_started.set()
+        await finish_refresh.wait()
+        return {
+            **token,
+            "access_token": "refreshed-access-token",
+            "expires_at": time.time() + 3600,
+        }
+
+    mock_api["get_document"].reset_mock()
+    with patch.object(
+        setup_integration.runtime_data.implementation,
+        "async_refresh_token",
+        side_effect=async_refresh_token,
+    ):
+        action_task = hass.async_create_task(
+            hass.services.async_call(
+                DOMAIN,
+                action,
+                {"config_entry": setup_integration.entry_id, **fields},
+                blocking=True,
+                return_response=return_response,
+            )
+        )
+        try:
+            await refresh_started.wait()
+            assert await hass.config_entries.async_unload(setup_integration.entry_id)
+            assert not hasattr(setup_integration, "runtime_data")
+        finally:
+            finish_refresh.set()
+        await action_task
+
+    mock_api[api_method].assert_called_once_with(
+        "refreshed-access-token", *api_arguments
+    )
+
+
+@pytest.mark.parametrize(
+    ("action", "fields", "return_response"),
+    [
+        pytest.param("append_text", {"text": "Entry"}, False, id="append"),
+        pytest.param("get_text", {}, True, id="read"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("status", "error", "translation_key"),
+    [
+        pytest.param(400, None, "auth_failed", id="invalid-grant"),
+        pytest.param(503, None, "cannot_connect", id="server-error"),
+        pytest.param(200, TimeoutError(), "cannot_connect", id="timeout"),
+    ],
+)
 async def test_action_refresh_failure(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,
     aioclient_mock: AiohttpClientMocker,
     mock_api: dict[str, MagicMock],
+    action: str,
+    fields: dict[str, str],
+    return_response: bool,
     status: int,
+    error: Exception | None,
+    translation_key: str,
 ) -> None:
-    """A failed token refresh prevents a write and only invalid grants reauth."""
+    """A failed token refresh prevents Docs calls and surfaces translated errors."""
     token = {**setup_integration.data["token"], "expires_at": 0}
     hass.config_entries.async_update_entry(
         setup_integration, data={**setup_integration.data, "token": token}
     )
-    aioclient_mock.post(TOKEN_URI, status=status, json={"error": "invalid_grant"})
-    with pytest.raises(HomeAssistantError):
+    aioclient_mock.post(
+        TOKEN_URI, status=status, json={"error": "invalid_grant"}, exc=error
+    )
+    mock_api["get_document"].reset_mock()
+    with pytest.raises(HomeAssistantError) as exc:
         await hass.services.async_call(
             DOMAIN,
-            "append_text",
-            {"config_entry": setup_integration.entry_id, "text": "Entry"},
+            action,
+            {"config_entry": setup_integration.entry_id, **fields},
             blocking=True,
+            return_response=return_response,
         )
     await hass.async_block_till_done()
+    assert exc.value.translation_domain == DOMAIN
+    assert exc.value.translation_key == translation_key
     mock_api["append_text"].assert_not_called()
-    assert len(hass.config_entries.flow.async_progress()) == (1 if status == 400 else 0)
+    mock_api["get_document"].assert_not_called()
+    assert hass.config_entries.flow.async_progress() == []

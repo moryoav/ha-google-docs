@@ -1,11 +1,8 @@
 """Test entry setup, token handling, access failures, and unloading."""
 
-import json
 from unittest.mock import MagicMock
 
 from google.auth.exceptions import RefreshError
-from googleapiclient.errors import HttpError
-from httplib2 import Response
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
@@ -13,15 +10,8 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 from custom_components.google_docs.const import DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
-from tests.conftest import DOCUMENT_ID, TOKEN_URI
 
-
-def http_error(status: int) -> HttpError:
-    """Build a Google client HTTP error without a live HTTP request."""
-    return HttpError(
-        Response({"status": str(status)}),
-        json.dumps({"error": {"code": status, "message": "Test error"}}).encode(),
-    )
+from .common import DOCUMENT_ID, TOKEN_URI, http_error
 
 
 async def test_setup_and_unload(
@@ -54,7 +44,7 @@ async def test_missing_scope(
     assert not await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     assert config_entry.state is ConfigEntryState.SETUP_ERROR
-    assert hass.config_entries.flow.async_progress()[0]["step_id"] == "reauth_confirm"
+    assert hass.config_entries.flow.async_progress() == []
 
 
 @pytest.mark.usefixtures("setup_credentials")
@@ -83,6 +73,7 @@ async def test_document_access_failure(
     assert not await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     assert config_entry.state is state
+    assert hass.config_entries.flow.async_progress() == []
     mock_api["create_document"].assert_not_called()
 
 
@@ -103,22 +94,33 @@ async def test_expired_token_is_refreshed(
     assert config_entry.data["token"]["access_token"] == "new-token"
 
 
-@pytest.mark.usefixtures("setup_credentials", "mock_api")
+@pytest.mark.usefixtures("setup_credentials")
 @pytest.mark.parametrize(
-    ("status", "state"),
-    [(400, ConfigEntryState.SETUP_ERROR), (503, ConfigEntryState.SETUP_RETRY)],
+    ("status", "error", "state"),
+    [
+        pytest.param(400, None, ConfigEntryState.SETUP_ERROR, id="invalid-grant"),
+        pytest.param(503, None, ConfigEntryState.SETUP_RETRY, id="server-error"),
+        pytest.param(200, TimeoutError(), ConfigEntryState.SETUP_RETRY, id="timeout"),
+    ],
 )
 async def test_refresh_failure(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     aioclient_mock: AiohttpClientMocker,
+    mock_api: dict[str, MagicMock],
     status: int,
+    error: Exception | None,
     state: ConfigEntryState,
 ) -> None:
-    """Permanent token failure starts reauth while temporary failure retries setup."""
+    """Permanent token failure stops setup while temporary failure retries it."""
     config_entry.data["token"]["expires_at"] = 0
-    aioclient_mock.post(TOKEN_URI, status=status, json={"error": "invalid_grant"})
+    aioclient_mock.post(
+        TOKEN_URI, status=status, json={"error": "invalid_grant"}, exc=error
+    )
     config_entry.add_to_hass(hass)
     assert not await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     assert config_entry.state is state
+    assert hass.config_entries.flow.async_progress() == []
+    mock_api["get_document"].assert_not_called()
+    mock_api["create_document"].assert_not_called()
