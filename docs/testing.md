@@ -18,6 +18,17 @@ CI checks:
 
 Test dependencies are pinned in `pyproject.toml` and `uv.lock`. The custom integration manifest uses minimum versions so it can follow Home Assistant's dependency updates. [CONTRIBUTING.md](../CONTRIBUTING.md) contains the local validation commands.
 
+## Documentation examples
+
+I checked the two README examples and all six examples from the
+[append text](append-text.md) and [read text](get-text.md) guides twice through
+Home Assistant 2026.10.2's script engine. The check uses the real action schemas
+with in-memory append and read handlers.
+
+The checks cover copied YAML with trailing whitespace removed, exact final
+newlines in plain and templated messages, changing car charging helper values,
+response variables, and appending before reading. They do not contact Google.
+
 ## Earlier live Google Docs test
 
 I completed the initial live test on October 22, 2026, using custom integration 0.1.1 on Home Assistant 2026.10.2. That earlier version had 52 automated tests, including protocol tests that now live in the client library.

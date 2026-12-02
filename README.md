@@ -62,6 +62,9 @@ Existing entries continue using their saved document IDs.
 4. Add `https://my.home-assistant.io/redirect/oauth` to the client's authorized
    redirect URIs, and keep its client ID and client secret for setup.
 
+The old **Device Auth** credentials previously used for Google Calendar are not
+compatible with this OAuth setup.
+
 For an OAuth app left in **Testing**, add your Google account as a test user.
 Google may expire its refresh token after seven days. The linked credential guide
 also explains publishing the OAuth app for continued personal use.
@@ -84,6 +87,7 @@ ID across Home Assistant restarts and document renames.
 Both actions select a configured **Document** entry. Use the visual action editor
 to select it, then switch to YAML to copy its `config_entry` value into an example.
 This is the Home Assistant entry ID; the Google document ID is a separate value.
+Area, device, entity, and label targets are not supported by these actions.
 
 ### Append text
 
@@ -104,6 +108,10 @@ Text is appended exactly as supplied, immediately before Google's final document
 newline. The example templates the whole `data` mapping to preserve the trailing
 newline, so consecutive calls produce separate paragraphs. Include any timestamp
 or newline you want in the text itself.
+
+The [append text guide](docs/append-text.md) includes visual-editor instructions,
+a basic message example, and timestamped and car charging examples with the
+newline handling preserved.
 
 ### Read text
 
@@ -129,6 +137,9 @@ The response contains:
 Text includes paragraphs, table cells, and table-of-contents text in document
 order. Google's final mandatory newline is removed; other newlines are preserved.
 
+The [read text guide](docs/get-text.md) explains the required response variable
+and includes scripts for using the response and appending then reading a message.
+
 ## Known limitations
 
 - Both actions operate on the **first document tab**. Other tabs are untouched.
@@ -151,6 +162,10 @@ Check that `manifest.json` is directly inside
 Check that the Docs API is enabled in the same Google Cloud project as your OAuth
 client. Confirm its application type, redirect URI, test users, and consent-screen
 status. Grant the requested file permission when authorizing the account.
+
+Review or remove unused, incorrect OAuth client credentials through Home
+Assistant's [Application Credentials](https://www.home-assistant.io/integrations/application_credentials/)
+page.
 
 If previously working authorization expires, check whether the OAuth app is still
 in Testing. Adding a new entry creates a new document, so keep the original

@@ -10,6 +10,9 @@ examples, limitations, and troubleshooting. The
 [action definitions](custom_components/google_docs/services.yaml) list the
 available fields. The [testing notes](docs/testing.md) describe verified behavior.
 
+The [append text](docs/append-text.md) and [read text](docs/get-text.md) guides
+include visual-editor instructions and complete action and script examples.
+
 ## Reporting bugs
 
 Use the [bug report form](https://github.com/moryoav/ha-google-docs/issues/new?template=bug_report.yml).

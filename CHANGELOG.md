@@ -12,6 +12,8 @@
 
 - Added contribution, conduct, security, support, and accessibility guidance.
 - Added bug and feature request forms and a pull request template.
+- Backported the reviewed append and read action guides, including script-editor
+  instructions, required response data, and examples that preserve newlines.
 
 ## 0.1.2
 
