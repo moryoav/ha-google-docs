@@ -10,6 +10,7 @@
 
 ### Added
 
+- Enabled installation from the Home Assistant Marketplace as a custom repository.
 - Added contribution, conduct, security, support, and accessibility guidance.
 - Added bug and feature request forms and a pull request template.
 - Backported the reviewed append and read action guides, including script-editor

@@ -1,14 +1,19 @@
 # Google Docs for Home Assistant
 
+<!-- ha-marketplace:exclude-start -->
+
 [![Version][version-badge]][version-url]
+[![Marketplace][marketplace-badge]][marketplace-url]
 [![Validate][validate-badge]][validate-url]
 [![License][license-badge]][license-url]
+
+<!-- ha-marketplace:exclude-end -->
 
 ---
 
 ## ❤️ Help support this project
 
-If this project is useful to you, you can support my work:
+Help support development of this integration through Ko-fi or GitHub Sponsors.
 
 <p>
   <a href="https://ko-fi.com/Y5B124NZ2L"><img src="https://img.shields.io/badge/Support_on_Ko--fi-FF5E5B?style=for-the-badge&amp;logo=kofi&amp;logoColor=white" alt="Support on Ko-fi" height="36"></a>
@@ -18,13 +23,13 @@ If this project is useful to you, you can support my work:
 
 ---
 
-I maintain this Home Assistant custom integration for [Google Docs](https://docs.google.com/).
-It provides actions to append and read text from automations and scripts.
+A Home Assistant custom integration for appending and reading text in
+[Google Docs](https://docs.google.com/) from automations and scripts.
 
-Each configuration entry creates a new document named **Home Assistant**.
-Add more entries for separate documents. You can rename a document in Google Docs;
-the integration keeps using its ID. You can also rename its entry in Home Assistant
-to make the document easier to select in automations.
+Each configuration entry creates a new document named **Home Assistant**. Add
+another entry to create another document. Renaming a document in Google Docs
+keeps it connected to Home Assistant because the integration uses its document ID.
+Rename the Home Assistant entries to make them easier to select in automations.
 
 ## Features
 
@@ -34,21 +39,45 @@ to make the document easier to select in automations.
 - **Google OAuth authorization** through Home Assistant's Application Credentials.
 - **Limited file access** using the same `drive.file` scope as Google Sheets.
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Installation
+
+### Home Assistant Marketplace
+
+[![Open Google Docs in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=moryoav&repository=ha-google-docs&category=integration)
+
+Add Google Docs as a custom repository in the built-in Marketplace on Home
+Assistant 2026.11 and later.
+
+1. Select the button above. Review and accept the Marketplace notice if prompted,
+   then connect your GitHub account when asked.
+2. Add `moryoav/ha-google-docs` when prompted and open the **Google Docs** listing.
+3. Select **Install**, then confirm by selecting **Install** again.
+4. Complete the [Configuration](#configuration) steps. If Home Assistant asks
+   for a restart, restart it before setting up the integration.
+
+To add the repository by URL, go to **Settings** > **Marketplace** >
+**Add from link**. Enter `https://github.com/moryoav/ha-google-docs` in
+**GitHub link** and select **Add**. Connect GitHub if prompted. If asked for a
+type, select **Integration**. Open **Google Docs** and install it as above.
+
+### Manual
 
 1. Download the [repository ZIP](https://github.com/moryoav/ha-google-docs/archive/refs/heads/main.zip)
    and extract it.
-2. Copy `custom_components/google_docs` into your Home Assistant configuration
-   directory, so the path is `config/custom_components/google_docs`.
+2. Copy `custom_components/google_docs` to `config/custom_components/google_docs`.
 3. Restart Home Assistant.
-4. Continue with the configuration steps below.
+4. Complete the [Configuration](#configuration) steps.
 
-For an update, replace the same integration directory and restart Home Assistant.
-Existing entries continue using their saved document IDs.
+To update a manual installation, replace the integration directory and restart
+Home Assistant. Existing entries continue using their saved document IDs.
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
-### Google credentials
+### Google Credentials
 
 1. Open your project in the [Google Cloud console](https://console.cloud.google.com/).
    You can reuse the project and OAuth credentials from another Home Assistant
@@ -69,12 +98,13 @@ For an OAuth app left in **Testing**, add your Google account as a test user.
 Google may expire its refresh token after seven days. The linked credential guide
 also explains publishing the OAuth app for continued personal use.
 
-### Add the integration
+### Add the Integration
 
 [![Add the Google Docs integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=google_docs)
 
-1. Select the button above, or open **Settings** > **Devices & services** >
-   **Add integration** > **Google Docs**.
+1. If the setup dialog did not open after installation, select the button above
+   or go to **Settings** > **Devices & services** > **Add integration** and
+   select **Google Docs**.
 2. Enter your Google OAuth client ID and secret if requested.
 3. Authorize your Google account and grant the requested file permission.
 4. Follow the link shown after setup to open the new document.
@@ -82,16 +112,15 @@ also explains publishing the OAuth app for continued personal use.
 Repeat these steps to create another document. Each entry keeps its own document
 ID across Home Assistant restarts and document renames.
 
-## Actions
+## Supported Functionality
 
-Both actions select a configured **Document** entry. Use the visual action editor
-to select it, then switch to YAML to copy its `config_entry` value into an example.
-This is the Home Assistant entry ID; the Google document ID is a separate value.
-Area, device, entity, and label targets are not supported by these actions.
+Select the entry in the action editor's **Document** field, then switch to YAML
+to copy its `config_entry` value into the examples. That value is the Home
+Assistant entry ID. The read action returns the Google document ID separately.
 
-### Append text
+### Append Text
 
-Use `google_docs.append_text` to add text to the selected document:
+Use `google_docs.append_text` to add text to the selected document.
 
 ```yaml
 action: google_docs.append_text
@@ -113,9 +142,9 @@ The [append text guide](docs/append-text.md) includes visual-editor instructions
 a basic message example, and timestamped and car charging examples with the
 newline handling preserved.
 
-### Read text
+### Read Text
 
-Use `google_docs.get_text` with a response variable in an automation or script:
+Use `google_docs.get_text` with a response variable in an automation or script.
 
 ```yaml
 - action: google_docs.get_text
@@ -126,8 +155,6 @@ Use `google_docs.get_text` with a response variable in an automation or script:
     current_text: "{{ document.text }}"
 ```
 
-The response contains:
-
 | Field | Value |
 | --- | --- |
 | `document_id` | The Google document ID, useful for links and later automation steps. |
@@ -135,29 +162,32 @@ The response contains:
 | `text` | The document's plain text. |
 
 Text includes paragraphs, table cells, and table-of-contents text in document
-order. Google's final mandatory newline is removed; other newlines are preserved.
+order. The action removes Google's mandatory final newline and preserves the
+other newlines.
 
 The [read text guide](docs/get-text.md) explains the required response variable
 and includes scripts for using the response and appending then reading a message.
 
-## Known limitations
+## Known Limitations
 
-- Both actions operate on the **first document tab**. Other tabs are untouched.
+- Both actions operate on the **first document tab**.
 - Setup creates a new document. Selecting an existing document is not supported.
 - Formatting, images, headers, footers, and footnotes are not returned.
-- The integration provides actions; it does not create sensors or other entities.
+- The integration provides actions without creating entities.
 - Document text is fetched when an action runs, without background polling.
 - Reauthentication is not included in this version.
 - Google Docs is a cloud service and requires an internet connection.
 
 ## Troubleshooting
 
-### Google Docs is missing from Add integration
+### Google Docs Is Missing From Add Integration
 
-Check that `manifest.json` is directly inside
-`config/custom_components/google_docs`, then restart Home Assistant.
+For a Marketplace installation, open the Google Docs listing and check that it
+shows as installed. For a manual installation, check that `manifest.json` is
+directly inside `config/custom_components/google_docs`. Restart Home Assistant
+and open **Add integration** again.
 
-### Authorization or document creation fails
+### Authorization or Document Creation Fails
 
 Check that the Docs API is enabled in the same Google Cloud project as your OAuth
 client. Confirm its application type, redirect URI, test users, and consent-screen
@@ -171,23 +201,26 @@ If previously working authorization expires, check whether the OAuth app is stil
 in Testing. Adding a new entry creates a new document, so keep the original
 document if you need its contents.
 
-### The document is inaccessible
+### The Document Is Inaccessible
 
 Check that the document still exists and is accessible to the authorized Google
 account. Renaming it does not break the connection. Temporary connection failures
 during setup, including token-refresh timeouts, retry automatically.
 
-### An append action times out
+### An Append Action Times Out
 
 Inspect the document before repeating the action. Google may have saved the text
-before the response was lost; repeating it could add the same text twice.
-Append requests are not automatically retried.
+before the response was lost, so repeating the action could add the same text
+twice. Home Assistant reports the timeout without retrying the append.
 
 ## Removal
 
 1. Open **Settings** > **Devices & services** > **Google Docs**.
-2. Delete the integration entries you no longer need.
-3. To uninstall, delete `custom_components/google_docs` and restart Home Assistant.
+2. Delete the entries you no longer need. Remove all entries before uninstalling.
+3. If you installed through the Marketplace, open the **Google Docs** listing,
+   select **Uninstall** in the three-dot menu, and restart Home Assistant if
+   prompted. For a manual installation, delete `custom_components/google_docs`
+   and restart Home Assistant.
 4. Remove unused Google Application Credentials separately if appropriate.
 
 Removing an entry leaves its document in Google Drive. Delete the document in
@@ -195,14 +228,14 @@ Google Docs separately if it is no longer needed.
 
 ## Requirements
 
-I test this integration with Home Assistant **2026.10.2**. Home Assistant installs
-the required [gdocs-client](https://github.com/moryoav/gdocs-client) and Google API
-client packages automatically.
+The integration is tested with Home Assistant **2026.10.2** and **2026.11.3**.
+Home Assistant installs the required [gdocs-client](https://github.com/moryoav/gdocs-client)
+and Google API client packages automatically.
 
-## Security and privacy
+## Security and Privacy
 
 Home Assistant stores the OAuth credentials and tokens locally. The requested
-scope is `https://www.googleapis.com/auth/drive.file`; the integration uses the
+scope is `https://www.googleapis.com/auth/drive.file`. The integration uses the
 document ID saved in the selected entry.
 
 Read actions return the document's full text. Avoid putting long text in sensor
@@ -210,25 +243,24 @@ states or including private content in logs, traces, or notifications. Before
 sharing a bug report, remove tokens, credentials, document IDs, links, and text.
 See [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
-## Support and contributions
+## Support and Contributions
 
 For help or to report a problem, see [SUPPORT.md](SUPPORT.md) or
 [open an issue](https://github.com/moryoav/ha-google-docs/issues/new/choose).
-I welcome focused fixes and improvements; see [CONTRIBUTING.md](CONTRIBUTING.md),
-the [code of conduct](CODE_OF_CONDUCT.md), and the [changelog](CHANGELOG.md).
-Accessibility feedback is welcome through the same issue forms; see
-[ACCESSIBILITY.md](ACCESSIBILITY.md).
+For fixes and improvements, see [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[code of conduct](CODE_OF_CONDUCT.md). See [ACCESSIBILITY.md](ACCESSIBILITY.md)
+for reporting accessibility issues and [CHANGELOG.md](CHANGELOG.md) for changes.
 
 ## Acknowledgments
 
-I modeled the OAuth setup, one-document-per-entry behavior, and action selectors
-on Home Assistant's [Google Sheets integration](https://www.home-assistant.io/integrations/google_sheets/).
+The OAuth setup, document model, and action selectors follow Home Assistant's
+[Google Sheets integration](https://www.home-assistant.io/integrations/google_sheets/).
 Attribution is included in [NOTICE](NOTICE).
 
 ## Disclaimer
 
-I maintain this as an unofficial custom integration. It is not affiliated with
-or endorsed by Google or the Home Assistant project.
+This is an unofficial custom integration, independent of Google and the Home
+Assistant project.
 
 ## License
 
@@ -236,6 +268,8 @@ or endorsed by Google or the Home Assistant project.
 
 [version-badge]: https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmoryoav%2Fha-google-docs%2Fmain%2Fcustom_components%2Fgoogle_docs%2Fmanifest.json&query=%24.version&label=version&style=flat-square
 [version-url]: custom_components/google_docs/manifest.json
+[marketplace-badge]: https://img.shields.io/badge/Marketplace-41BDF5.svg?style=flat-square
+[marketplace-url]: #installation
 [validate-badge]: https://github.com/moryoav/ha-google-docs/actions/workflows/validate.yml/badge.svg
 [validate-url]: https://github.com/moryoav/ha-google-docs/actions/workflows/validate.yml
 [license-badge]: https://img.shields.io/github/license/moryoav/ha-google-docs?style=flat-square
