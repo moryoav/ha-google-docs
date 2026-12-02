@@ -1,6 +1,7 @@
 {
   "domain": "google_docs",
   "name": "Google Docs",
+  "categories": ["productivity_information.documents_photos"],
   "codeowners": ["@moryoav"],
   "config_flow": true,
   "dependencies": ["application_credentials"],
@@ -10,5 +11,5 @@
   "issue_tracker": "https://github.com/moryoav/ha-google-docs/issues",
   "loggers": ["googleapiclient"],
   "requirements": ["gdocs-client>=0.1.0", "google-api-python-client>=2.71.0"],
-  "version": "0.1.2"
+  "version": "0.1.3"
 }

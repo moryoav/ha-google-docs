@@ -1,3 +1,7 @@
 {
-  "name": "Google Docs"
+  "name": "Google Docs",
+  "homeassistant": "2026.10.2",
+  "hide_default_branch": true,
+  "zip_release": true,
+  "filename": "google_docs.zip"
 }

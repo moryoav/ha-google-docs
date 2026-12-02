@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.3
+
 ### Changed
 
 - Updated the README for the standalone custom integration, with donation banners,
@@ -10,7 +12,10 @@
 
 ### Added
 
-- Enabled installation from the Home Assistant Marketplace as a custom repository.
+- Added the first tagged Google Docs release with `google_docs.zip` for Marketplace,
+  HACS, and manual installation.
+- Added HACS validation and automatic ZIP publication after HACS, Hassfest, and
+  tests pass for a release tag.
 - Added contribution, conduct, security, support, and accessibility guidance.
 - Added bug and feature request forms and a pull request template.
 - Backported the reviewed append and read action guides, including script-editor

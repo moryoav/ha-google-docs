@@ -64,5 +64,9 @@ Runtime testing is only needed if the change affects runtime behavior.
 - Keep integration code thin; put Google API behavior in `gdocs-client`.
 - Preserve the license and attribution in [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
-I handle release version changes when preparing a release. A documentation-only
-update does not need a new integration version.
+## Releases
+
+Set the same version in the integration manifest, `pyproject.toml`, and `uv.lock`,
+and add notes under that version in `CHANGELOG.md`. Tag the validated commit as
+`vX.Y.Z`. GitHub Actions runs the checks again, builds `google_docs.zip` from the
+tagged files, and publishes the release with the matching changelog notes.

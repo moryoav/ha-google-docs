@@ -2,7 +2,7 @@
 
 <!-- ha-marketplace:exclude-start -->
 
-[![Version][version-badge]][version-url]
+[![Release][release-badge]][release-url]
 [![Marketplace][marketplace-badge]][marketplace-url]
 [![Validate][validate-badge]][validate-url]
 [![License][license-badge]][license-url]
@@ -62,11 +62,15 @@ To add the repository by URL, go to **Settings** > **Marketplace** >
 **GitHub link** and select **Add**. Connect GitHub if prompted. If asked for a
 type, select **Integration**. Open **Google Docs** and install it as above.
 
+On Home Assistant 2026.10.2 or a later 2026.10 release with HACS, add the same
+URL as a custom repository of type **Integration**, download **Google Docs**,
+and restart Home Assistant before configuration.
+
 ### Manual
 
-1. Download the [repository ZIP](https://github.com/moryoav/ha-google-docs/archive/refs/heads/main.zip)
-   and extract it.
-2. Copy `custom_components/google_docs` to `config/custom_components/google_docs`.
+1. Download `google_docs.zip` from the [latest release][release-url].
+2. Extract the ZIP directly into `config/custom_components/google_docs`, with
+   `manifest.json` inside the `google_docs` directory.
 3. Restart Home Assistant.
 4. Complete the [Configuration](#configuration) steps.
 
@@ -228,7 +232,8 @@ Google Docs separately if it is no longer needed.
 
 ## Requirements
 
-The integration is tested with Home Assistant **2026.10.2** and **2026.11.3**.
+The integration requires Home Assistant **2026.10.2** or later. The built-in
+Marketplace is available in **2026.11** and later.
 Home Assistant installs the required [gdocs-client](https://github.com/moryoav/gdocs-client)
 and Google API client packages automatically.
 
@@ -266,8 +271,8 @@ Assistant project.
 
 [Apache License 2.0](LICENSE).
 
-[version-badge]: https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmoryoav%2Fha-google-docs%2Fmain%2Fcustom_components%2Fgoogle_docs%2Fmanifest.json&query=%24.version&label=version&style=flat-square
-[version-url]: custom_components/google_docs/manifest.json
+[release-badge]: https://img.shields.io/github/v/release/moryoav/ha-google-docs?style=flat-square
+[release-url]: https://github.com/moryoav/ha-google-docs/releases/latest
 [marketplace-badge]: https://img.shields.io/badge/Marketplace-41BDF5.svg?style=flat-square
 [marketplace-url]: #installation
 [validate-badge]: https://github.com/moryoav/ha-google-docs/actions/workflows/validate.yml/badge.svg
