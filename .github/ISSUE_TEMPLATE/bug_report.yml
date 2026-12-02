@@ -1,0 +1,61 @@
+name: Bug report
+description: Report a problem with Google Docs for Home Assistant.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please remove credentials, tokens, account information, document IDs,
+        private links, document text, and private Home Assistant configuration.
+        For security vulnerabilities, follow the security policy instead.
+  - type: input
+    id: version
+    attributes:
+      label: Integration version
+      description: The Google Docs custom integration version you are using.
+      placeholder: "0.1.2"
+    validations:
+      required: true
+  - type: input
+    id: home_assistant
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.10.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: Installation method
+      options:
+        - Manual download
+        - Git checkout
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Describe the setup steps or actions that trigger the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or action YAML
+      description: Include only relevant details with sensitive information removed.
+      render: text

@@ -1,0 +1,21 @@
+# Changelog
+
+## Unreleased
+
+### Changed
+
+- Updated the README for the standalone custom integration, with donation banners,
+  setup instructions, action examples, troubleshooting, and support links.
+- Removed obsolete Core contribution preparation notes.
+
+### Added
+
+- Added contribution, conduct, security, support, and accessibility guidance.
+- Added bug and feature request forms and a pull request template.
+
+## 0.1.2
+
+- Moved Google API operations and text extraction to the published `gdocs-client`.
+- Applied reviewed timeout handling, OAuth session handling, action definitions,
+  and translations while keeping custom integration compatibility and branding.
+- Aligned integration tests with the reviewed implementation.
