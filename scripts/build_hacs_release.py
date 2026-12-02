@@ -83,13 +83,13 @@ def build(tag: str, output_dir: Path) -> Path:
 
     output_dir.mkdir(parents=True, exist_ok=True)
     archive_path = output_dir / ASSET_NAME
-    with zipfile.ZipFile(archive_path, "w") as archive:
+    with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_STORED) as archive:
         for name, content in sorted(files.items()):
-            # Fixed metadata makes the same tag produce the same archive on reruns.
+            # Avoid differences between platforms' ZIP compression libraries.
             info = zipfile.ZipInfo(name)
             info.create_system = 3
             info.external_attr = 0o100644 << 16
-            archive.writestr(info, content, zipfile.ZIP_DEFLATED, compresslevel=9)
+            archive.writestr(info, content)
 
     with zipfile.ZipFile(archive_path) as archive:
         if archive.testzip() is not None:
