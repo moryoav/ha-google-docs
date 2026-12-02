@@ -29,7 +29,8 @@ A Home Assistant custom integration for appending and reading text in
 Each configuration entry creates a new document named **Home Assistant**. Add
 another entry to create another document. Renaming a document in Google Docs
 keeps it connected to Home Assistant because the integration uses its document ID.
-Rename the Home Assistant entries to make them easier to select in automations.
+The **Document** picker uses the entry's label in Home Assistant. Rename that
+entry if you want the picker to match a new title in Google Docs.
 
 ## Features
 
@@ -128,19 +129,17 @@ Use `google_docs.append_text` to add text to the selected document.
 
 ```yaml
 action: google_docs.append_text
-data: >
-  {{
-    dict(
-      config_entry='YOUR_GOOGLE_DOCS_ENTRY_ID',
-      text=now().isoformat() ~ ': The washing machine finished.\n'
-    )
-  }}
+data:
+  config_entry: YOUR_GOOGLE_DOCS_ENTRY_ID
+  text: The washing machine finished.
+  include_timestamp: true
+  add_newline: true
 ```
 
-Text is appended exactly as supplied, immediately before Google's final document
-newline. The example templates the whole `data` mapping to preserve the trailing
-newline, so consecutive calls produce separate paragraphs. Include any timestamp
-or newline you want in the text itself.
+Use **Add timestamp** to prefix the message with the current date and time in Home
+Assistant's time zone. **End with newline** adds a newline if needed so the next
+message starts on its own line. Both switches are optional and default to off.
+You can template **Text** on its own to include sensor readings or other values.
 
 The [append text guide](docs/append-text.md) includes visual-editor instructions,
 a basic message example, and timestamped and car charging examples with the

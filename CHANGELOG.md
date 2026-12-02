@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.4
+
+- Added optional **Add timestamp** and **End with newline** switches to
+  `google_docs.append_text`. Both default to off.
+- Updated the action guides with YAML examples for the new switches.
 
 ## 0.1.3
 

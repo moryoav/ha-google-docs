@@ -7,10 +7,22 @@ append_text:
           integration: google_docs
     text:
       required: true
-      example: "The washing machine finished.\n"
+      example: "The washing machine finished."
       selector:
         text:
           multiline: true
+    include_timestamp:
+      required: false
+      selector:
+        constant:
+          value: true
+          label: ""
+    add_newline:
+      required: false
+      selector:
+        constant:
+          value: true
+          label: ""
 get_text:
   fields:
     config_entry:

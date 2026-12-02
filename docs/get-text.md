@@ -80,19 +80,17 @@ original `document.text` value in the response retains that whitespace.
 ## Append and read a message
 
 This script appends a timestamped message, then reads the updated document into
-`document`. Both actions select the same entry. The templated `data` mapping
-preserves the final newline:
+`document`. Both actions select the same entry. The append step uses
+**Add timestamp** and **End with newline** to format the log entry.
 
 ```yaml
 sequence:
   - action: google_docs.append_text
-    data: >
-      {{
-        dict(
-          config_entry='YOUR_GOOGLE_DOCS_ENTRY_ID',
-          text=now().isoformat() ~ ': The washing machine finished.\n'
-        )
-      }}
+    data:
+      config_entry: YOUR_GOOGLE_DOCS_ENTRY_ID
+      text: The washing machine finished.
+      include_timestamp: true
+      add_newline: true
   - action: google_docs.get_text
     data:
       config_entry: YOUR_GOOGLE_DOCS_ENTRY_ID

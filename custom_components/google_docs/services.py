@@ -24,6 +24,7 @@ from homeassistant.exceptions import (
 )
 from homeassistant.helpers import config_validation as cv, service
 from homeassistant.helpers.selector import ConfigEntrySelector
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 
@@ -43,6 +44,8 @@ class GoogleDocsServiceArgument(StrEnum):
 
     CONFIG_ENTRY = "config_entry"
     TEXT = "text"
+    INCLUDE_TIMESTAMP = "include_timestamp"
+    ADD_NEWLINE = "add_newline"
 
 
 APPEND_TEXT_SCHEMA = probatio.Schema(
@@ -53,6 +56,12 @@ APPEND_TEXT_SCHEMA = probatio.Schema(
         probatio.Required(GoogleDocsServiceArgument.TEXT): probatio.All(
             cv.string, probatio.Length(min=1)
         ),
+        probatio.Optional(
+            GoogleDocsServiceArgument.INCLUDE_TIMESTAMP, default=False
+        ): cv.boolean,
+        probatio.Optional(
+            GoogleDocsServiceArgument.ADD_NEWLINE, default=False
+        ): cv.boolean,
     }
 )
 GET_TEXT_SCHEMA = probatio.Schema(
@@ -98,6 +107,13 @@ async def _async_append_text(call: ServiceCall) -> None:
     entry: GoogleDocsConfigEntry = service.async_get_config_entry(
         call.hass, DOMAIN, call.data[GoogleDocsServiceArgument.CONFIG_ENTRY]
     )
+    text = call.data[GoogleDocsServiceArgument.TEXT]
+    if call.data[GoogleDocsServiceArgument.INCLUDE_TIMESTAMP]:
+        timestamp = dt_util.now().isoformat(timespec="seconds")
+        text = f"{timestamp}: {text}"
+    if call.data[GoogleDocsServiceArgument.ADD_NEWLINE] and not text.endswith("\n"):
+        text += "\n"
+
     access_token = await _async_access_token(entry)
     assert entry.unique_id is not None
     try:
@@ -105,7 +121,7 @@ async def _async_append_text(call: ServiceCall) -> None:
             gdocs_client.append_text,
             access_token,
             entry.unique_id,
-            call.data[GoogleDocsServiceArgument.TEXT],
+            text,
         )
     except gdocs_client.API_ERRORS as err:
         _raise_action_error(err, "append")
@@ -134,7 +150,7 @@ async def _async_get_text(call: ServiceCall) -> ServiceResponse:
 
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
-    """Register the Google Docs actions, following the Sheets integration."""
+    """Register the Google Docs actions."""
     hass.services.async_register(
         DOMAIN,
         GoogleDocsService.APPEND_TEXT,

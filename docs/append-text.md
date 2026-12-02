@@ -15,7 +15,8 @@ text logs from Home Assistant.
 5. Search for Google Docs and select **Append text**.
 6. Under **Document**, select the document entry to append to.
 7. Enter the **Text** to append.
-8. Select **Save**.
+8. Enable **Add timestamp** or **End with newline** if desired.
+9. Select **Save**.
 
 Select the entry through **Document**. This action does not support area, device,
 entity, or label targets.
@@ -25,7 +26,9 @@ entity, or label targets.
 | Visual editor | YAML field | Required | Value |
 | --- | --- | --- | --- |
 | Document | `config_entry` | Yes | The Home Assistant Google Docs entry ID. |
-| Text | `text` | Yes | Nonempty text to append, including any separators or newlines. |
+| Text | `text` | Yes | Nonempty text to append. Templates are supported. |
+| Add timestamp | `include_timestamp` | No | Prefix the text with the current date and time in Home Assistant's time zone. Defaults to `false`. |
+| End with newline | `add_newline` | No | Add one final newline if needed. Defaults to `false`. |
 
 Select your document in the visual editor, switch the action to YAML, and copy
 its `config_entry` value. Replace `YOUR_GOOGLE_DOCS_ENTRY_ID` in the examples with
@@ -33,48 +36,45 @@ that value. It is different from the Google document ID.
 
 ## Basic message
 
-Paste this into an action's YAML editor:
+Paste this into an action's YAML editor.
 
 ```yaml
 action: google_docs.append_text
 data:
-  text: |
-    The washing machine finished.
   config_entry: YOUR_GOOGLE_DOCS_ENTRY_ID
+  text: The washing machine finished.
+  add_newline: true
 ```
 
-The literal text block includes a final newline, so repeated calls write separate
-lines. Keeping `config_entry` after the block preserves that newline even if
-trailing whitespace is removed when copying the example.
+Each call ends with a newline, so repeated calls write separate lines.
 
 ## Newlines and templates
 
-Text is appended to the first document tab exactly as supplied. The integration
-does not add a timestamp, separator, or newline.
+The action appends to the first document tab. With both switches off, it sends
+the text exactly as supplied by Home Assistant.
 
 Home Assistant removes whitespace from the ends of
 [template results](https://www.home-assistant.io/docs/templating/yaml/).
-For a templated message, return the whole `data` mapping and put `\n` inside the
-`text` string, as in the examples below. A template in a `text: |` block alone
-does not preserve the final newline.
+Use `add_newline: true` to add a final newline after Home Assistant renders the
+text. Existing final newlines are preserved. To preserve exact whitespace in an
+advanced template, return the whole `data` mapping with the whitespace inside
+its `text` value.
 
 If an append times out, check the document before repeating the action. Google
 may have accepted the text before the response was lost.
 
 ## Timestamped log entry
 
-Add this action to an existing washing machine automation. Switch the action to
-YAML to use the templated `data` mapping:
+Add this action to an existing washing machine automation. **Add timestamp**
+adds the local date and time with its UTC offset, using ISO 8601 to the second.
 
 ```yaml
 action: google_docs.append_text
-data: >
-  {{
-    dict(
-      config_entry='YOUR_GOOGLE_DOCS_ENTRY_ID',
-      text=now().isoformat() ~ ': The washing machine finished.\n'
-    )
-  }}
+data:
+  config_entry: YOUR_GOOGLE_DOCS_ENTRY_ID
+  text: The washing machine finished.
+  include_timestamp: true
+  add_newline: true
 ```
 
 ## Car charging data
@@ -86,19 +86,13 @@ IDs if yours differ.
 
 ```yaml
 action: google_docs.append_text
-data: >
-  {{
-    dict(
-      config_entry='YOUR_GOOGLE_DOCS_ENTRY_ID',
-      text='Date: ' ~ now().isoformat() ~ '\n'
-        ~ 'Energy: '
-        ~ (states('input_number.car_charging_kwh') | float(0))
-        ~ ' kWh\n'
-        ~ 'Cost: '
-        ~ (states('input_number.car_charging_cost') | float(0))
-        ~ '\n'
-    )
-  }}
+data:
+  config_entry: YOUR_GOOGLE_DOCS_ENTRY_ID
+  text: |
+    Date: {{ now().isoformat() }}
+    Energy: {{ states('input_number.car_charging_kwh') | float(0) }} kWh
+    Cost: {{ states('input_number.car_charging_cost') | float(0) }}
+  add_newline: true
 ```
 
 The message contains separate date, energy, and cost lines, followed by a final

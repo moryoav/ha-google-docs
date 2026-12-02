@@ -52,8 +52,16 @@
           "name": "Document"
         },
         "text": {
-          "description": "Text to append exactly as supplied. Include a newline to separate paragraphs.",
+          "description": "The text to append. You can also use a template.",
           "name": "Text"
+        },
+        "include_timestamp": {
+          "description": "Start the text with the current date and time in Home Assistant's time zone.",
+          "name": "Add timestamp"
+        },
+        "add_newline": {
+          "description": "Add a newline at the end of the text if needed so the next entry starts on a new line.",
+          "name": "End with newline"
         }
       },
       "name": "Append text"

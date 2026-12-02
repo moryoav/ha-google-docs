@@ -10,8 +10,10 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.google_docs.const import DOMAIN
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.script import Script
 
 from .common import DOCUMENT_ID, TOKEN_URI, http_error
 
@@ -30,6 +32,66 @@ async def test_append_text(
     )
     mock_api["append_text"].assert_called_once_with(
         "mock-access-token", DOCUMENT_ID, "שלום 🌍\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("Finished.", "Finished.\n"), ("Finished.\n\n", "Finished.\n\n")],
+)
+async def test_append_text_with_newline(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    mock_api: dict[str, MagicMock],
+    text: str,
+    expected: str,
+) -> None:
+    """End the message with a newline and preserve existing blank lines."""
+    await hass.services.async_call(
+        DOMAIN,
+        "append_text",
+        {"config_entry": setup_integration.entry_id, "text": text, "add_newline": True},
+        blocking=True,
+    )
+    mock_api["append_text"].assert_called_once_with(
+        "mock-access-token", DOCUMENT_ID, expected
+    )
+
+
+@pytest.mark.freeze_time("2026-01-15T08:30:00Z", real_asyncio=True)
+@pytest.mark.parametrize(
+    ("add_newline", "expected"),
+    [
+        (False, "2026-01-15T10:30:00+02:00: Laundry: done"),
+        (True, "2026-01-15T10:30:00+02:00: Laundry: done\n"),
+    ],
+)
+async def test_append_timestamped_template(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    mock_api: dict[str, MagicMock],
+    add_newline: bool,
+    expected: str,
+) -> None:
+    """Format the rendered action text in Home Assistant's time zone."""
+    await hass.config.async_set_time_zone("Asia/Jerusalem")
+    hass.states.async_set("sensor.laundry_status", "done")
+    sequence = cv.SCRIPT_SCHEMA(
+        {
+            "action": "google_docs.append_text",
+            "data": {
+                "config_entry": setup_integration.entry_id,
+                "text": "Laundry: {{ states('sensor.laundry_status') }}\n",
+                "include_timestamp": True,
+                "add_newline": add_newline,
+            },
+        }
+    )
+    await Script(hass, sequence, "Append laundry status", DOMAIN).async_run(
+        context=Context()
+    )
+    mock_api["append_text"].assert_called_once_with(
+        "mock-access-token", DOCUMENT_ID, expected
     )
 
 
