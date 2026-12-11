@@ -48,24 +48,19 @@ entry if you want the picker to match a new title in Google Docs.
 
 [![Open Google Docs in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=moryoav&repository=ha-google-docs&category=integration)
 
-Add Google Docs as a custom repository in the built-in Marketplace on Home
-Assistant 2026.11 and later.
+Google Docs is listed in the default Marketplace catalog on Home Assistant
+2026.11 and later.
 
-1. Select the button above. Review and accept the Marketplace notice if prompted,
-   then connect your GitHub account when asked.
-2. Add `moryoav/ha-google-docs` when prompted and open the **Google Docs** listing.
-3. Select **Install**, then confirm by selecting **Install** again.
-4. Complete the [Configuration](#configuration) steps. If Home Assistant asks
-   for a restart, restart it before setting up the integration.
+1. Select the button above, or go to **Settings** > **Marketplace**, search for
+   **Google Docs**, and open the listing for `moryoav/ha-google-docs`.
+2. Accept the Marketplace notice if prompted. Select **Install**, review the
+   version, then select **Install** again.
+3. Restart Home Assistant if prompted, then complete the
+   [Configuration](#configuration) steps.
 
-To add the repository by URL, go to **Settings** > **Marketplace** >
-**Add from link**. Enter `https://github.com/moryoav/ha-google-docs` in
-**GitHub link** and select **Add**. Connect GitHub if prompted. If asked for a
-type, select **Integration**. Open **Google Docs** and install it as above.
-
-On Home Assistant 2026.10.2 or a later 2026.10 release with HACS, add the same
-URL as a custom repository of type **Integration**, download **Google Docs**,
-and restart Home Assistant before configuration.
+On Home Assistant 2026.10.2 or a later 2026.10 release with HACS, search for
+**Google Docs** in HACS, select **Download**, and restart Home Assistant before
+configuration.
 
 ### Manual
 
@@ -280,7 +275,7 @@ Assistant project.
 [release-badge]: https://img.shields.io/github/v/release/moryoav/ha-google-docs?style=flat-square
 [release-url]: https://github.com/moryoav/ha-google-docs/releases/latest
 [marketplace-badge]: https://img.shields.io/badge/Marketplace-41BDF5.svg?style=flat-square
-[marketplace-url]: #installation
+[marketplace-url]: #home-assistant-marketplace
 [validate-badge]: https://github.com/moryoav/ha-google-docs/actions/workflows/validate.yml/badge.svg
 [validate-url]: https://github.com/moryoav/ha-google-docs/actions/workflows/validate.yml
 [license-badge]: https://img.shields.io/github/license/moryoav/ha-google-docs?style=flat-square
