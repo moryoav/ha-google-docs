@@ -178,7 +178,6 @@ and includes scripts for using the response and appending then reading a message
 - Formatting, images, headers, footers, and footnotes are not returned.
 - The integration provides actions without creating entities.
 - Document text is fetched when an action runs, without background polling.
-- Reauthentication is not included in this version.
 - Google Docs is a cloud service and requires an internet connection.
 
 ## Troubleshooting
@@ -200,9 +199,17 @@ Review or remove unused, incorrect OAuth client credentials through Home
 Assistant's [Application Credentials](https://www.home-assistant.io/integrations/application_credentials/)
 page.
 
-If previously working authorization expires, check whether the OAuth app is still
-in Testing. Adding a new entry creates a new document, so keep the original
-document if you need its contents.
+### Reconnect an Existing Document
+
+If authorization expires, open **Settings > System > Repairs** and follow the
+Google Docs reauthentication prompt. Sign in with the Google account that has
+access to the document and grant the requested file permission. Home Assistant
+keeps the same integration entry and document, so your automations keep using
+the same **Document** selection.
+
+If authorization keeps expiring, check whether the Google OAuth app is still in
+**Testing**. Use the same Google Cloud project's application credentials when
+reconnecting.
 
 ### The Document Is Inaccessible
 

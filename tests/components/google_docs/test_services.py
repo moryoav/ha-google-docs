@@ -4,6 +4,7 @@ import asyncio
 import time
 from unittest.mock import MagicMock, patch
 
+from google.auth.exceptions import RefreshError
 import probatio
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -122,7 +123,17 @@ async def test_get_text(
     ("action", "fields", "return_response"),
     [("append_text", {"text": "Entry"}, False), ("get_text", {}, True)],
 )
-@pytest.mark.parametrize("status", [401, 403, 404, 429, 503])
+@pytest.mark.parametrize(
+    ("error", "reauth"),
+    [
+        (http_error(401), True),
+        (RefreshError("Expired"), True),
+        (http_error(403), False),
+        (http_error(404), False),
+        (http_error(429), False),
+        (http_error(503), False),
+    ],
+)
 async def test_action_http_error(
     hass: HomeAssistant,
     setup_integration: MockConfigEntry,
@@ -130,11 +141,12 @@ async def test_action_http_error(
     action: str,
     fields: dict[str, str],
     return_response: bool,
-    status: int,
+    error: Exception,
+    reauth: bool,
 ) -> None:
-    """Auth, access, and server failures surface without starting reauthentication."""
-    mock_api["append_text"].side_effect = http_error(status)
-    mock_api["get_document"].side_effect = http_error(status)
+    """Only authentication failures open a reauthentication repair."""
+    mock_api["append_text"].side_effect = error
+    mock_api["get_document"].side_effect = error
     data = {"config_entry": setup_integration.entry_id, **fields}
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call(
@@ -145,7 +157,8 @@ async def test_action_http_error(
             return_response=return_response,
         )
     await hass.async_block_till_done()
-    assert hass.config_entries.flow.async_progress() == []
+    flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert [flow["step_id"] for flow in flows] == (["reauth_confirm"] if reauth else [])
 
 
 async def test_append_rejects_empty_text(
@@ -314,4 +327,56 @@ async def test_action_refresh_failure(
     assert exc.value.translation_key == translation_key
     mock_api["append_text"].assert_not_called()
     mock_api["get_document"].assert_not_called()
-    assert hass.config_entries.flow.async_progress() == []
+    flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert [flow["step_id"] for flow in flows] == (
+        ["reauth_confirm"] if translation_key == "auth_failed" else []
+    )
+
+
+@pytest.mark.parametrize("unload", [False, True])
+async def test_stale_auth_failure_does_not_start_reauth(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    mock_api: dict[str, MagicMock],
+    unload: bool,
+) -> None:
+    """An old request failure cannot mark a changed entry for reauthentication."""
+    request_started = asyncio.Event()
+    release_request = asyncio.Event()
+    execute_job = hass.async_add_executor_job
+
+    async def delay_append(target, *args):
+        if target is mock_api["append_text"]:
+            request_started.set()
+            await release_request.wait()
+        return await execute_job(target, *args)
+
+    mock_api["append_text"].side_effect = http_error(401)
+    with patch.object(hass, "async_add_executor_job", side_effect=delay_append):
+        pending = hass.async_create_task(
+            hass.services.async_call(
+                DOMAIN,
+                "append_text",
+                {"config_entry": setup_integration.entry_id, "text": "Entry"},
+                blocking=True,
+            )
+        )
+        try:
+            await asyncio.wait_for(request_started.wait(), timeout=5)
+            if unload:
+                assert await hass.config_entries.async_unload(
+                    setup_integration.entry_id
+                )
+            else:
+                token = {**setup_integration.data["token"], "access_token": "renewed"}
+                hass.config_entries.async_update_entry(
+                    setup_integration, data={**setup_integration.data, "token": token}
+                )
+        finally:
+            release_request.set()
+
+        with pytest.raises(HomeAssistantError) as exc:
+            await pending
+    assert exc.value.translation_key == "auth_failed"
+    await hass.async_block_till_done()
+    assert hass.config_entries.flow.async_progress_by_handler(DOMAIN) == []

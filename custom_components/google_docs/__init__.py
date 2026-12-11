@@ -38,6 +38,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: GoogleDocsConfigEntry) -> bool:
     """Set up Google Docs from a configuration entry."""
+    if not entry.data.get(CONF_TOKEN, {}).get("refresh_token"):
+        raise ConfigEntryAuthFailed("Google did not provide a refresh token")
+
     implementation = await async_get_config_entry_implementation(hass, entry)
     session = OAuth2Session(hass, entry, implementation)
     try:
@@ -47,7 +50,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GoogleDocsConfigEntry) -
     except (ClientError, OAuth2TokenRequestError, TimeoutError) as err:
         raise ConfigEntryNotReady("Unable to refresh Google authorization") from err
 
-    if DEFAULT_ACCESS not in entry.data.get(CONF_TOKEN, {}).get("scope", "").split():
+    if DEFAULT_ACCESS not in (session.token.get("scope") or "").split():
         raise ConfigEntryAuthFailed("Required Google Docs permission was not granted")
 
     assert entry.unique_id is not None

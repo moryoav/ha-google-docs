@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5
+
+- Fixed Google authorization recovery. Reconnect an existing entry when its
+  authorization expires and keep the same document and automation references.
+- Checked file permission, offline access, and access to the existing document
+  before saving renewed authorization.
+
 ## 0.1.4
 
 - Added optional **Add timestamp** and **End with newline** switches to

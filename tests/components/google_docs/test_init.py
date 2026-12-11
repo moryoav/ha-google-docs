@@ -8,7 +8,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.google_docs.const import DOMAIN
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant
 
 from .common import DOCUMENT_ID, TOKEN_URI, http_error
@@ -33,31 +33,40 @@ async def test_setup_and_unload(
 
 @pytest.mark.usefixtures("setup_credentials", "mock_api")
 @pytest.mark.parametrize(
-    "scope", ["", "https://www.googleapis.com/auth/drive.file-extra"]
+    "token_fields",
+    [
+        {"scope": ""},
+        {"scope": None},
+        {"scope": "https://www.googleapis.com/auth/drive.file-extra"},
+        {"refresh_token": None},
+    ],
 )
-async def test_missing_scope(
-    hass: HomeAssistant, config_entry: MockConfigEntry, scope: str
+async def test_missing_grant_starts_reauth(
+    hass: HomeAssistant, config_entry: MockConfigEntry, token_fields: dict
 ) -> None:
-    """Only the exact required scope satisfies setup."""
-    config_entry.data["token"]["scope"] = scope
+    """Existing entries with incomplete authorization offer reauthentication."""
+    config_entry.data["token"].update(token_fields)
     config_entry.add_to_hass(hass)
     assert not await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     assert config_entry.state is ConfigEntryState.SETUP_ERROR
-    assert hass.config_entries.flow.async_progress() == []
+    [flow] = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert flow["context"]["source"] == SOURCE_REAUTH
+    assert flow["context"]["entry_id"] == config_entry.entry_id
+    assert flow["step_id"] == "reauth_confirm"
 
 
 @pytest.mark.usefixtures("setup_credentials")
 @pytest.mark.parametrize(
-    ("error", "state"),
+    ("error", "state", "reauth"),
     [
-        (http_error(401), ConfigEntryState.SETUP_ERROR),
-        (RefreshError("Expired"), ConfigEntryState.SETUP_ERROR),
-        (http_error(403), ConfigEntryState.SETUP_ERROR),
-        (http_error(404), ConfigEntryState.SETUP_ERROR),
-        (http_error(429), ConfigEntryState.SETUP_RETRY),
-        (http_error(503), ConfigEntryState.SETUP_RETRY),
-        (TimeoutError(), ConfigEntryState.SETUP_RETRY),
+        (http_error(401), ConfigEntryState.SETUP_ERROR, True),
+        (RefreshError("Expired"), ConfigEntryState.SETUP_ERROR, True),
+        (http_error(403), ConfigEntryState.SETUP_ERROR, False),
+        (http_error(404), ConfigEntryState.SETUP_ERROR, False),
+        (http_error(429), ConfigEntryState.SETUP_RETRY, False),
+        (http_error(503), ConfigEntryState.SETUP_RETRY, False),
+        (TimeoutError(), ConfigEntryState.SETUP_RETRY, False),
     ],
 )
 async def test_document_access_failure(
@@ -66,6 +75,7 @@ async def test_document_access_failure(
     mock_api: dict[str, MagicMock],
     error: Exception,
     state: ConfigEntryState,
+    reauth: bool,
 ) -> None:
     """Access failures do not create replacement documents or loop on a deleted one."""
     mock_api["get_document"].side_effect = error
@@ -73,7 +83,8 @@ async def test_document_access_failure(
     assert not await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     assert config_entry.state is state
-    assert hass.config_entries.flow.async_progress() == []
+    flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert [flow["step_id"] for flow in flows] == (["reauth_confirm"] if reauth else [])
     mock_api["create_document"].assert_not_called()
 
 
@@ -121,6 +132,9 @@ async def test_refresh_failure(
     assert not await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     assert config_entry.state is state
-    assert hass.config_entries.flow.async_progress() == []
+    flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert [flow["step_id"] for flow in flows] == (
+        ["reauth_confirm"] if status == 400 else []
+    )
     mock_api["get_document"].assert_not_called()
     mock_api["create_document"].assert_not_called()

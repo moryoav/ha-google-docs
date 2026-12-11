@@ -6,7 +6,10 @@
     "abort": {
       "already_configured": "This document is already configured",
       "create_document_failure": "Unable to create the document. Check that the Google Docs API is enabled in your Google Cloud project and try again.",
-      "missing_scope": "The required file permission was not granted. Start setup again and allow access to files used with this app."
+      "missing_refresh_token": "Google did not grant offline access. Reconnect your account and grant the requested permissions.",
+      "missing_scope": "The required file permission was not granted. Try again and allow access to files used with this app.",
+      "reauth_document_failure": "Unable to open the existing document. Use the Google account and application credentials that have access to the document, then try again.",
+      "reauth_successful": "Google Docs was reconnected."
     },
     "create_entry": {
       "default": "Successfully authenticated and document created at: {url}"
@@ -23,6 +26,10 @@
           "implementation": "[%key:common::config_flow::description::implementation%]"
         },
         "title": "[%key:common::config_flow::title::oauth2_pick_implementation%]"
+      },
+      "reauth_confirm": {
+        "description": "Sign in again to reconnect {name}. Use the Google account that has access to the existing document.",
+        "title": "Reconnect Google Docs"
       }
     }
   },
@@ -31,7 +38,7 @@
       "message": "Failed to append text to the Google document"
     },
     "auth_failed": {
-      "message": "Google account authorization expired."
+      "message": "Google account authorization failed. You can reconnect the entry from Home Assistant's reauthentication prompt."
     },
     "cannot_connect": {
       "message": "Unable to connect to Google. Try again later."

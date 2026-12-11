@@ -9,7 +9,8 @@ from google.auth.exceptions import GoogleAuthError
 from googleapiclient.errors import HttpError
 import probatio
 
-from homeassistant.const import CONF_ACCESS_TOKEN
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import CONF_ACCESS_TOKEN, CONF_TOKEN
 from homeassistant.core import (
     HomeAssistant,
     ServiceCall,
@@ -89,11 +90,24 @@ async def _async_access_token(entry: GoogleDocsConfigEntry) -> str:
     return cast(str, session.token[CONF_ACCESS_TOKEN])
 
 
-def _raise_action_error(err: Exception, action: str) -> NoReturn:
+def _raise_action_error(
+    hass: HomeAssistant,
+    entry: GoogleDocsConfigEntry,
+    access_token: str,
+    err: Exception,
+    action: str,
+) -> NoReturn:
     """Translate Google errors without including document text in messages."""
     if isinstance(err, GoogleAuthError) or (
         isinstance(err, HttpError) and err.resp.status == 401
     ):
+        # Ignore an authentication failure from a request sent before a reload or
+        # token refresh when deciding whether to start another reauth flow.
+        if (
+            entry.state is ConfigEntryState.LOADED
+            and entry.data[CONF_TOKEN][CONF_ACCESS_TOKEN] == access_token
+        ):
+            entry.async_start_reauth(hass)
         key = "auth_failed"
     elif isinstance(err, HttpError) and err.resp.status in (403, 404):
         key = "document_not_accessible"
@@ -124,7 +138,7 @@ async def _async_append_text(call: ServiceCall) -> None:
             text,
         )
     except gdocs_client.API_ERRORS as err:
-        _raise_action_error(err, "append")
+        _raise_action_error(call.hass, entry, access_token, err, "append")
 
 
 async def _async_get_text(call: ServiceCall) -> ServiceResponse:
@@ -139,7 +153,7 @@ async def _async_get_text(call: ServiceCall) -> ServiceResponse:
             gdocs_client.get_document, access_token, entry.unique_id
         )
     except gdocs_client.API_ERRORS as err:
-        _raise_action_error(err, "get")
+        _raise_action_error(call.hass, entry, access_token, err, "get")
 
     return {
         "document_id": entry.unique_id,

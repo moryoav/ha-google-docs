@@ -4,9 +4,13 @@
 
 I validate the custom component against the pinned Home Assistant 2026.10.2 runtime and the published `gdocs-client==0.1.0`, using Python 3.14. Integration tests use the Home Assistant custom-component test helpers.
 
-The custom component has 52 passing tests with 100% statement and branch coverage. The suite covers OAuth setup and recovery, missing credentials and permissions, document-creation failures, duplicate entries, token refresh, permanent and transient errors, token-refresh timeouts, unloaded entries, and Unicode text. It also checks timestamp formatting in Home Assistant's time zone, final newlines after templating, and that both actions use the refreshed token when an entry unloads during refresh.
+The custom component has 65 passing tests with 100% statement and branch coverage. The suite covers OAuth setup and recovery, missing credentials and permissions, document-creation failures, duplicate entries, token refresh, permanent and transient errors, token-refresh timeouts, unloaded entries, and Unicode text. It also checks timestamp formatting in Home Assistant's time zone, final newlines after templating, and that both actions use the refreshed token when an entry unloads during refresh.
 
-Reauthentication is not implemented. Authentication-failure tests verify that no unsupported reauthentication flow is started.
+Reauthentication tests use the real Home Assistant OAuth flow with mocked
+Google responses. They check that reconnecting updates and reloads the original
+entry and saves the new token against the same document ID. A grant without the
+required permission, offline access, or access to that document leaves the old
+authorization in place.
 
 The integration tests mock the published client's document operations, with sockets disabled. The [client's 12 separate tests](https://github.com/moryoav/gdocs-client/tree/main/tests) exercise Google's actual discovery client with mocked HTTP transport, exact append requests, and extraction from paragraphs, nested tables, and tables of contents.
 
